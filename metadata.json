@@ -1,0 +1,8 @@
+{
+  "name": "Remix BRANDWINGS",
+  "description": "로고 디자인, 브랜드 아이덴티티(CI/BI), 하이엔드 반응형 홈페이지 제작 스튜디오 및 실시간 관리자 CMS 플랫폼",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
