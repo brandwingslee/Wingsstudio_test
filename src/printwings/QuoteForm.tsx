@@ -1,7 +1,9 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check } from 'lucide-react';
 import { CATEGORIES } from './data';
 import { Container } from './Sections';
+import { supabase } from './supabase';
+import { useAuth } from './auth';
 
 type Fields = { company: string; name: string; phone: string; product: string; qty: string; note: string };
 type Errors = Partial<Record<keyof Fields, string>>;
@@ -21,7 +23,12 @@ export function QuoteForm() {
   const uid = useId();
   const [v, setV] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const { session, profile } = useAuth();
+  // Fill in what we already know about a signed-in customer, without overwriting typing.
+  useEffect(() => {
+    if (profile) setV((p) => ({ ...p, name: p.name || profile.name, phone: p.phone || profile.phone || '', company: p.company || profile.company || '' }));
+  }, [profile]);
   const formRef = useRef<HTMLFormElement>(null);
 
   const set = (k: keyof Fields) => (e: { target: { value: string } }) => {
@@ -29,7 +36,7 @@ export function QuoteForm() {
     if (errors[k]) setErrors((p) => ({ ...p, [k]: undefined }));
   };
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const found = validate(v);
     setErrors(found);
@@ -39,8 +46,16 @@ export function QuoteForm() {
       return;
     }
     setStatus('sending');
-    // No backend yet: simulate the request so the flow can be reviewed.
-    window.setTimeout(() => setStatus('sent'), 900);
+    const { error } = await supabase.from('quote_requests').insert({
+      user_id: session?.user.id ?? null,
+      company: v.company.trim() || null,
+      name: v.name.trim(),
+      phone: v.phone.replace(/\s/g, ''),
+      product: v.product,
+      quantity: Number(v.qty.replace(/,/g, '')),
+      note: v.note.trim() || null,
+    });
+    setStatus(error ? 'error' : 'sent');
   };
 
   const field = (k: keyof Fields) => ({
@@ -156,7 +171,13 @@ export function QuoteForm() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-4 sm:col-span-2">
-                  <p className="text-xs text-ink-2">보내주신 정보는 견적 안내에만 쓰고 3개월 뒤 지워요.</p>
+                  {status === 'error' ? (
+                    <p role="alert" className="text-sm text-magenta-ink">
+                      요청을 보내지 못했어요. 입력한 내용은 그대로 있으니 다시 보내주세요.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-ink-2">보내주신 정보는 견적 안내에만 쓰고 3개월 뒤 지워요.</p>
+                  )}
                   <button
                     type="submit"
                     disabled={status === 'sending'}

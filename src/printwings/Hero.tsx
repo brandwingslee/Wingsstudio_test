@@ -1,5 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent } from 'react';
 import { FINISHES, QUANTITIES, STOCKS, cardPrice, won } from './data';
+import { PENDING_ORDER_KEY, useAuth } from './auth';
+import { supabase } from './supabase';
 
 const FINISH_SWATCH: Record<string, CSSProperties> = {
   none: { background: '#ffffff' },
@@ -69,6 +71,20 @@ export function Hero() {
   const [finish, setFinish] = useState('foil');
   const [qty, setQty] = useState<number>(200);
   const [foilX, setFoilX] = useState(40);
+  const { session } = useAuth();
+  const [order, setOrder] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; id?: number }>({ state: 'idle' });
+
+  const placeOrder = async () => {
+    if (!session) {
+      // Keep the choice so the customer can finish the order right after signing in.
+      sessionStorage.setItem(PENDING_ORDER_KEY, JSON.stringify({ stock, finish, qty }));
+      window.location.hash = '#/login';
+      return;
+    }
+    setOrder({ state: 'busy' });
+    const { data, error } = await supabase.rpc('place_card_order', { p_stock: stock, p_finish: finish, p_quantity: qty });
+    setOrder(error ? { state: 'error' } : { state: 'done', id: (data as { id: number }).id });
+  };
 
   const s = STOCKS.find((x) => x.id === stock)!;
   const f = FINISHES.find((x) => x.id === finish)!;
@@ -205,10 +221,26 @@ export function Hero() {
                         {won(price)}
                       </output>
                     </p>
-                    <a href="#products" className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md bg-ink px-5 text-sm font-semibold text-paper hover:bg-ink/85">
-                      이 사양으로 주문
-                    </a>
+                    <button
+                      type="button"
+                      onClick={placeOrder}
+                      disabled={order.state === 'busy'}
+                      className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md bg-ink px-5 text-sm font-semibold text-paper hover:bg-ink/85 disabled:cursor-wait disabled:opacity-70"
+                    >
+                      {order.state === 'busy' ? '주문하는 중…' : '이 사양으로 주문'}
+                    </button>
                   </div>
+                  <p role="status" className="w-full text-right text-sm empty:hidden">
+                    {order.state === 'done' && (
+                      <>
+                        주문 {order.id}번을 받았어요.{' '}
+                        <a href="#/mypage" className="font-semibold underline underline-offset-4">
+                          마이페이지에서 확인
+                        </a>
+                      </>
+                    )}
+                    {order.state === 'error' && <span className="text-magenta-ink">주문하지 못했어요. 잠시 뒤 다시 시도해 주세요.</span>}
+                  </p>
                 </div>
               </fieldset>
             </form>

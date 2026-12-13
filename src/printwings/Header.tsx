@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { CATEGORIES, won } from './data';
 import { RegMark } from './Specimens';
+import { useAuth } from './auth';
 
 export function Logo({ className = '' }: { className?: string }) {
   return (
@@ -60,6 +61,7 @@ function MegaMenu({ active, onPick, id }: { active: string | null; onPick: () =>
 }
 
 function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { session, profile } = useAuth();
   const [cat, setCat] = useState(CATEGORIES[0].id);
   const closeRef = useRef<HTMLButtonElement>(null);
   const current = CATEGORIES.find((c) => c.id === cat)!;
@@ -88,8 +90,8 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             <X className="size-6" strokeWidth={1.8} />
           </button>
         </div>
-        <a href="#login" className="mx-5 flex items-center justify-between rounded-md bg-magenta-tint px-4 py-3.5 text-sm font-semibold text-magenta-ink">
-          로그인하고 첫 주문 10% 할인 받기
+        <a href={session ? '#/mypage' : '#/login'} onClick={onClose} className="mx-5 flex items-center justify-between rounded-md bg-magenta-tint px-4 py-3.5 text-sm font-semibold text-magenta-ink">
+          {session ? `${profile?.name || '회원'}님, 마이페이지로 가기` : '로그인하고 첫 주문 10% 할인 받기'}
           <ChevronRight className="size-4" />
         </a>
         <div className="mt-3 grid grid-cols-4 border-y border-rule text-center text-xs">
@@ -136,6 +138,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 export function Header() {
+  const { session, profile, signOut } = useAuth();
   const [megaOpen, setMegaOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -172,9 +175,32 @@ export function Header() {
         <div className="mx-auto flex h-9 max-w-[1240px] items-center justify-between px-6">
           <p>첫 주문은 10% 할인, 5만원 이상 주문하면 배송비가 무료예요.</p>
           <ul className="flex gap-5">
-            {['로그인', '회원가입', '주문 조회', '기업 단체 주문', '고객센터'].map((t) => (
+            {session ? (
+              <>
+                <li className="text-ink">{profile?.name ? `${profile.name}님` : '회원님'}</li>
+                <li>
+                  <button type="button" onClick={signOut} className="hover:text-ink hover:underline">
+                    로그아웃
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <a href="#/login" className="hover:text-ink hover:underline">로그인</a>
+                </li>
+                <li>
+                  <a href="#/signup" className="hover:text-ink hover:underline">회원가입</a>
+                </li>
+              </>
+            )}
+            {[
+              { t: '주문 조회', href: '#/mypage' },
+              { t: '기업 단체 주문', href: '#quote' },
+              { t: '고객센터', href: '#help' },
+            ].map(({ t, href }) => (
               <li key={t}>
-                <a href="#help" className="hover:text-ink hover:underline">
+                <a href={href} className="hover:text-ink hover:underline">
                   {t}
                 </a>
               </li>
@@ -190,11 +216,11 @@ export function Header() {
           <SearchBox id="search-desktop" className="max-w-[520px] flex-1" />
           <nav aria-label="내 정보" className="ml-auto flex items-center gap-1">
             {[
-              { t: '마이페이지', I: User },
-              { t: '찜한 제품', I: Heart },
-              { t: '장바구니', I: ShoppingBag, n: 2 },
-            ].map(({ t, I, n }) => (
-              <a key={t} href="#help" className="relative flex h-11 items-center gap-2 rounded px-3 text-sm text-ink hover:bg-proof">
+              { t: session ? '마이페이지' : '로그인', I: User, href: session ? '#/mypage' : '#/login' },
+              { t: '찜한 제품', I: Heart, href: '#products' },
+              { t: '장바구니', I: ShoppingBag, n: 2, href: '#products' },
+            ].map(({ t, I, n, href }) => (
+              <a key={t} href={href} className="relative flex h-11 items-center gap-2 rounded px-3 text-sm text-ink hover:bg-proof">
                 <I className="size-5" strokeWidth={1.7} />
                 <span>{t}</span>
                 {n ? (

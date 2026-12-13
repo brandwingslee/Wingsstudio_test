@@ -2,6 +2,7 @@ import { Heart, Home, LayoutGrid, PenTool, User } from 'lucide-react';
 import { Logo } from './Header';
 import { Container } from './Sections';
 import { ColorBar } from './Specimens';
+import { useRoute } from './auth';
 
 const COLS = [
   { h: '제품', l: ['명함', '스티커 · 라벨', '카드 · 엽서', '포스터 · 전단', '패키지', '굿즈'] },
@@ -48,12 +49,13 @@ export function Footer() {
 }
 
 export function TabBar() {
+  const route = useRoute();
   const items = [
-    { t: '홈', I: Home, href: '#top', on: true },
+    { t: '홈', I: Home, href: '#top', on: route === 'home' },
     { t: '카테고리', I: LayoutGrid, href: '#cat-title' },
     { t: '디자인 의뢰', I: PenTool, href: '#design', accent: true },
     { t: '찜', I: Heart, href: '#products' },
-    { t: '마이', I: User, href: '#help' },
+    { t: '마이', I: User, href: '#/mypage', on: route !== 'home' },
   ];
   return (
     <nav aria-label="빠른 이동" className="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
